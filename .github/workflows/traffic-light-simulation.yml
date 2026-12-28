@@ -1,0 +1,37 @@
+name: Simulate Traffic Light Controller
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  iverilog:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
+      - name: Compile and simulate
+        working-directory: 03_Traffic_light_controller
+        run: |
+          mkdir -p build
+          iverilog -g2012 -s Traffic_tb \
+            -o build/traffic_sim.out \
+            rtl/traffic_rtl.v tb/traffic_tb.sv
+          vvp build/traffic_sim.out
+
+      - name: Upload simulation waveform
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traffic-light-waveform
+          path: 03_Traffic_light_controller/traffic.vcd
+          if-no-files-found: warn
